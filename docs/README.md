@@ -80,8 +80,3 @@ If you only have 30 minutes, do steps 1, 4 and 5 — the entire local applicatio
 | --- | --- |
 | ![Pulse dashboard desktop](screenshots/dashboard-desktop.png) | ![Pulse dashboard mobile](screenshots/dashboard-mobile.png) |
 
-The design direction is documented in [`../DIRECTION.md`](../DIRECTION.md): every endpoint is shown as a 30-beat rhythm strip on one shared 15-minute clock, with the selected endpoint's inspector beside it.
-
-## Back to the root README
-
-The concise project overview, feature list, architecture diagram, API summary and commands live in [`../README.md`](../README.md).
