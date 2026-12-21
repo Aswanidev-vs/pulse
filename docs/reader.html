@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#EDF1EC">
+  <title>Pulse docs</title>
+  <meta name="description" content="Pulse documentation: step-by-step guides for local development, Docker Compose, the REST API, monitoring and SSRF, Prometheus and Grafana, AWS Terraform, Jenkins CI/CD and cleanup.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="reader.css">
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <script src="vendor/marked.umd.js" defer></script>
+  <script src="reader.js" defer></script>
+</head>
+<body class="reader-body">
+  <a class="skip-link" href="#article">Skip to article</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.3" y="5.3" width="7.8" height="7.8" rx="1.2"/><path d="M10.7 5.3V3.9a1 1 0 0 0-1-1H3.9a1 1 0 0 0-1 1v5.8a1 1 0 0 0 1 1h1.4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4l3.1 3.1L13 4.9"/></symbol>
+      <symbol id="i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 4.3l7.4 7.4M11.7 4.3l-7.4 7.4"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6l5.9 10.3H2.1L8 2.6z"/><path d="M8 6.4v2.8"/><path d="M8 11.3h.01"/></symbol>
+      <symbol id="i-arrow-left" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13 8H3.6M7.2 4.4L3.6 8l3.6 3.6"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.4M8.8 4.4L12.4 8l-3.6 3.6"/></symbol>
+      <symbol id="i-external" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 3.4h3.2v3.2M12.6 3.4L7.4 8.6M11.9 9.1v3a.9.9 0 0 1-.9.9H4.2a.9.9 0 0 1-.9-.9V5.3a.9.9 0 0 1 .9-.9h3"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header reader-header" id="top">
+    <div class="container-wide header-inner">
+      <a class="brand" href="index.html" aria-label="Pulse landing page">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path class="mark-ink" d="M5 20h4v-8h4v10h4"/>
+          <path class="mark-accent" d="M22 13.5v6.5M26 16.5v3.5"/>
+        </svg>
+        <span class="brand-name">Pulse</span>
+        <span class="brand-divider" aria-hidden="true">/</span>
+        <span class="brand-sub">Docs</span>
+      </a>
+
+      <div class="header-actions">
+        <span class="header-doc-label" id="header-doc-label">Documentation</span>
+        <button type="button" class="btn btn-secondary btn-sm reader-menu-btn" id="reader-menu-toggle" aria-expanded="false" aria-controls="reader-sidebar">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg>
+          <span>Guides</span>
+        </button>
+        <a class="btn btn-secondary btn-sm header-landing-link" href="index.html">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-left"></use></svg>
+          <span>Landing</span>
+        </a>
+      </div>
+    </div>
+    <div class="read-progress" id="read-progress" aria-hidden="true"></div>
+  </header>
+
+  <div class="sidebar-scrim" id="reader-scrim" hidden></div>
+
+  <div class="container-wide reader-shell">
+    <aside class="reader-sidebar" id="reader-sidebar" aria-label="Guide navigation">
+      <div class="sidebar-head">
+        <p class="sidebar-kicker">Pulse documentation</p>
+        <button type="button" class="sidebar-close" id="sidebar-close" aria-label="Close guide navigation">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <nav class="doc-nav" aria-label="Guides">
+        <p class="sidebar-label">Guides</p>
+        <ol class="doc-nav-list">
+          <li><a href="reader.html?doc=README.md" data-doc="README.md"><span class="doc-no">Index</span><span class="doc-name">Documentation index</span></a></li>
+          <li><a href="reader.html?doc=00-complete-walkthrough.md" data-doc="00-complete-walkthrough.md"><span class="doc-no">00</span><span class="doc-name">Complete walkthrough</span></a></li>
+          <li><a href="reader.html?doc=01-local-development.md" data-doc="01-local-development.md"><span class="doc-no">01</span><span class="doc-name">Local development</span></a></li>
+          <li><a href="reader.html?doc=02-docker-compose.md" data-doc="02-docker-compose.md"><span class="doc-no">02</span><span class="doc-name">Docker and Docker Compose</span></a></li>
+          <li><a href="reader.html?doc=03-api-reference.md" data-doc="03-api-reference.md"><span class="doc-no">03</span><span class="doc-name">API reference</span></a></li>
+          <li><a href="reader.html?doc=04-monitoring-and-ssrf.md" data-doc="04-monitoring-and-ssrf.md"><span class="doc-no">04</span><span class="doc-name">Monitoring engine and SSRF</span></a></li>
+          <li><a href="reader.html?doc=05-prometheus-grafana.md" data-doc="05-prometheus-grafana.md"><span class="doc-no">05</span><span class="doc-name">Prometheus and Grafana</span></a></li>
+          <li><a href="reader.html?doc=06-aws-terraform.md" data-doc="06-aws-terraform.md"><span class="doc-no">06</span><span class="doc-name">AWS Terraform deployment</span></a></li>
+          <li><a href="reader.html?doc=07-jenkins-cicd.md" data-doc="07-jenkins-cicd.md"><span class="doc-no">07</span><span class="doc-name">Jenkins CI/CD</span></a></li>
+          <li><a href="reader.html?doc=08-operations-security-cleanup.md" data-doc="08-operations-security-cleanup.md"><span class="doc-no">08</span><span class="doc-name">Operations, security and cleanup</span></a></li>
+          <li><a href="reader.html?doc=09-terraform-in-docker.md" data-doc="09-terraform-in-docker.md"><span class="doc-no">09</span><span class="doc-name">Terraform in Docker</span></a></li>
+        </ol>
+      </nav>
+
+      <div class="sidebar-foot">
+        <a href="index.html">Landing page</a>
+        <a href="https://github.com/Aswanidev-vs/pulse" target="_blank" rel="noopener noreferrer">Source on GitHub <svg class="icon icon--tiny" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg></a>
+      </div>
+    </aside>
+
+    <main class="reader-main" id="main">
+      <p class="doc-crumb" id="doc-crumb">Docs</p>
+
+      <article class="doc-article" id="article" tabindex="-1" aria-busy="true">
+        <noscript>
+          <style>#doc-loading { display: none !important; }</style>
+          <div class="doc-state doc-state--error" style="display:block">
+            <span class="doc-state-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 16 16"><use href="#i-alert"></use></svg></span>
+            <h1>The docs reader needs JavaScript</h1>
+            <p>These guides are Markdown files rendered in your browser. Enable JavaScript to read them here, or open the raw Markdown files directly.</p>
+            <div class="doc-state-actions">
+              <a class="btn btn-primary" href="README.md">Raw documentation index</a>
+              <a class="btn btn-secondary" href="00-complete-walkthrough.md">Raw complete walkthrough</a>
+              <a class="btn btn-secondary" href="index.html">Back to landing</a>
+            </div>
+          </div>
+        </noscript>
+
+        <div class="doc-state" id="doc-loading">
+          <p class="doc-state-label">Opening guide</p>
+          <div class="sk sk-kicker" aria-hidden="true"></div>
+          <div class="sk sk-title" aria-hidden="true"></div>
+          <div class="sk sk-line" aria-hidden="true"></div>
+          <div class="sk sk-line sk-line--short" aria-hidden="true"></div>
+          <div class="sk sk-block" aria-hidden="true"></div>
+          <div class="sk sk-line" aria-hidden="true"></div>
+          <div class="sk sk-line" aria-hidden="true"></div>
+          <div class="sk sk-line sk-line--medium" aria-hidden="true"></div>
+          <p class="sr-only" role="status">Loading guide</p>
+        </div>
+
+        <div class="doc-state doc-state--error" id="doc-error" role="alert" hidden>
+          <span class="doc-state-icon" aria-hidden="true">
+            <svg class="icon" focusable="false"><use href="#i-alert"></use></svg>
+          </span>
+          <h1 id="doc-error-title">Couldn't load this guide</h1>
+          <p id="doc-error-text">Pulse could not read the Markdown file.</p>
+          <div class="doc-state-actions">
+            <button type="button" class="btn btn-primary" id="doc-retry">Retry</button>
+            <a class="btn btn-secondary" id="doc-raw-link" href="README.md">Open raw Markdown</a>
+            <a class="btn btn-secondary" href="reader.html?doc=README.md">Docs index</a>
+          </div>
+        </div>
+
+        <div class="doc-content" id="doc-content" hidden>
+          <div class="doc-meta" id="doc-meta"></div>
+          <details class="inline-toc" id="inline-toc" hidden>
+            <summary>On this page</summary>
+            <nav aria-label="On this page">
+              <ol class="toc-list" id="inline-toc-list"></ol>
+            </nav>
+          </details>
+          <div class="md-body" id="md-body"></div>
+        </div>
+      </article>
+
+      <nav class="doc-pager" id="doc-pager" aria-label="Guide navigation" hidden></nav>
+    </main>
+
+    <aside class="reader-toc" id="reader-toc" aria-label="On this page">
+      <div class="toc-sticky">
+        <p class="sidebar-label">On this page</p>
+        <nav aria-label="Table of contents">
+          <ol class="toc-list" id="toc-list"></ol>
+        </nav>
+      </div>
+    </aside>
+  </div>
+
+  <div class="sr-only" id="reader-live" role="status" aria-live="polite"></div>
+</body>
+</html>

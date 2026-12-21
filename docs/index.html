@@ -1,0 +1,765 @@
+<!doctype html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#EDF1EC">
+  <title>Pulse — HTTP uptime monitoring on one shared clock</title>
+  <meta name="description" content="Pulse checks HTTP endpoints on a schedule, records status codes, latency and failures in SQLite, and draws the last 15 minutes on one shared rhythm strip.">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.replace('no-js', 'js');</script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-step" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 8h8.2M7.8 4.8L11 8l-3.2 3.2M13.2 3.4v9.2"/></symbol>
+      <symbol id="i-reset" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3.1 8a4.9 4.9 0 1 0 1.5-3.5L3 6.1"/><path d="M3 2.7v3.4h3.4"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="5.3" y="5.3" width="7.8" height="7.8" rx="1.2"/><path d="M10.7 5.3V3.9a1 1 0 0 0-1-1H3.9a1 1 0 0 0-1 1v5.8a1 1 0 0 0 1 1h1.4"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4l3.1 3.1L13 4.9"/></symbol>
+      <symbol id="i-x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 4.3l7.4 7.4M11.7 4.3l-7.4 7.4"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6l5.9 10.3H2.1L8 2.6z"/><path d="M8 6.4v2.8"/><path d="M8 11.3h.01"/></symbol>
+      <symbol id="i-pending" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 5.1V8l2 1.3"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h9.4M8.8 4.4L12.4 8l-3.6 3.6"/></symbol>
+      <symbol id="i-arrow-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.8v9.6M4.4 8.8L8 12.4l3.6-3.6"/></symbol>
+      <symbol id="i-external" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.4 3.4h3.2v3.2M12.6 3.4L7.4 8.6M11.9 9.1v3a.9.9 0 0 1-.9.9H4.2a.9.9 0 0 1-.9-.9V5.3a.9.9 0 0 1 .9-.9h3"/></symbol>
+      <symbol id="i-verified" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.6"/><path d="M5.3 8.2l1.9 1.9 3.6-3.8"/></symbol>
+      <symbol id="i-console" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><rect x="2.2" y="3.2" width="11.6" height="9.6" rx="1.2"/><path d="M5 6.4l1.9 1.7L5 9.8M8.4 10h2.8"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header" id="top">
+    <div class="container header-inner">
+      <a class="brand" href="#top" aria-label="Pulse, back to top">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path class="mark-ink" pathLength="1" d="M5 20h4v-8h4v10h4"/>
+          <path class="mark-accent" pathLength="1" d="M22 13.5v6.5M26 16.5v3.5"/>
+        </svg>
+        <span class="brand-name">Pulse</span>
+      </a>
+
+      <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav" id="nav-toggle">
+        <span class="nav-toggle-bars" aria-hidden="true"><span></span><span></span></span>
+        <span class="nav-toggle-label" id="nav-toggle-label">Menu</span>
+      </button>
+
+      <nav class="site-nav" id="site-nav" aria-label="Primary">
+        <a href="#rhythm">The clock</a>
+        <a href="#check">How it works</a>
+        <a href="#run-it">Run it</a>
+        <a href="#verification">Verification</a>
+        <a href="#guides">Guides</a>
+        <a class="btn btn-primary btn-sm nav-cta" href="reader.html?doc=00-complete-walkthrough.md">Full walkthrough</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <!-- ============================================================
+         Hero — headline, quickstart, interactive specimen recorder
+         ============================================================ -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="container">
+        <p class="hero-kicker">
+          <svg class="pulse-sigil" viewBox="0 0 28 12" aria-hidden="true" focusable="false">
+            <path d="M1 10h5V3h5v7h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square"/>
+            <path d="M20 5.5v4M24 7v2.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" class="sigil-accent"/>
+          </svg>
+          HTTP uptime monitoring on one shared clock
+        </p>
+        <h1 class="hero-title" id="hero-title">Uptime has a rhythm.<br>See where it breaks.</h1>
+
+        <div class="hero-ruler" aria-hidden="true">
+          <div class="hero-ruler-track">
+            <span class="hero-ruler-tick hero-ruler-tick--start">-15m</span>
+            <span class="hero-ruler-tick hero-ruler-tick--t10">-10m</span>
+            <span class="hero-ruler-tick hero-ruler-tick--t5">-5m</span>
+            <span class="hero-ruler-tick hero-ruler-tick--now">now</span>
+          </div>
+        </div>
+
+        <div class="hero-grid">
+          <div class="hero-copy">
+            <p class="hero-lead">Pulse checks your HTTP endpoints on a schedule, records every status code, latency and failure in SQLite, and draws the last 15 minutes on one shared ruler. A broken run shows when it started and how long it lasted.</p>
+
+            <div class="hero-actions">
+              <a class="btn btn-primary btn-lg" href="#run-it">
+                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-down"></use></svg>
+                Run it locally
+              </a>
+              <a class="text-link" href="reader.html?doc=00-complete-walkthrough.md">Read the complete walkthrough</a>
+            </div>
+
+            <div class="command-block command-block--hero">
+              <div class="command-top">
+                <span class="command-label">Start locally</span>
+                <span class="command-env">Git Bash · macOS · Linux</span>
+              </div>
+              <div class="command-row">
+                <code id="hero-command">CGO_ENABLED=1 PULSE_SEED_DEMO=true go run ./cmd/pulse</code>
+                <button type="button" class="copy-btn" data-copy-target="hero-command" aria-label="Copy local start command">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                  <span class="copy-label">Copy</span>
+                </button>
+              </div>
+            </div>
+            <p class="hero-footnote">Needs Go 1.27.5+ and a C compiler for CGO. First run creates <code>./data/pulse.db</code> and seeds three real httpbin.org endpoints; checks start empty and fill as they run.</p>
+          </div>
+
+          <div class="specimen-wrap">
+            <section class="specimen" aria-labelledby="specimen-title">
+              <header class="specimen-head">
+                <div class="specimen-id">
+                  <h2 class="specimen-title" id="specimen-title">Specimen recorder</h2>
+                  <p class="specimen-sub">Worked example · sample readings, not live checks</p>
+                </div>
+                <div class="specimen-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="specimen-advance" aria-describedby="specimen-progress">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-step"></use></svg>
+                    <span>Advance 30s</span>
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="specimen-reset" disabled>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-reset"></use></svg>
+                    <span>Reset</span>
+                  </button>
+                </div>
+              </header>
+
+              <div class="specimen-board" aria-describedby="specimen-desc">
+                <p class="sr-only" id="specimen-desc">Interactive worked example with sample readings for three endpoints, drawn as 30 half-minute beats on a shared 15-minute ruler. Press Advance 30s to move the window forward and add the next sample beat.</p>
+                <div class="specimen-ruler" aria-hidden="true">
+                  <span class="ruler-spacer"></span>
+                  <div class="ruler-track">
+                    <span class="ruler-tick ruler-tick--start">-15m</span>
+                    <span class="ruler-tick ruler-tick--t10">-10m</span>
+                    <span class="ruler-tick ruler-tick--t5">-5m</span>
+                    <span class="ruler-tick ruler-tick--now">now</span>
+                  </div>
+                  <span class="ruler-spacer"></span>
+                </div>
+                <div class="specimen-rows" id="specimen-rows"></div>
+                <noscript>
+                  <p class="specimen-noscript">The interactive specimen needs JavaScript. You can still <a href="screenshots/dashboard-desktop.png">open the real dashboard capture</a>.</p>
+                </noscript>
+                <div class="specimen-legend">
+                  <ul class="legend" aria-label="Beat states">
+                    <li><span class="beat beat-up legend-beat" aria-hidden="true"></span>Up</li>
+                    <li><span class="beat beat-down legend-beat" aria-hidden="true"></span>Down</li>
+                    <li><span class="beat beat-empty legend-beat" aria-hidden="true"></span>No check yet</li>
+                  </ul>
+                  <p class="specimen-progress" id="specimen-progress">Step 0 / 8</p>
+                </div>
+              </div>
+
+              <div class="specimen-inspector" aria-label="Selected endpoint in the worked example">
+                <div class="insp-top">
+                  <div class="insp-id">
+                    <p class="insp-label">Selected endpoint</p>
+                    <h3 class="insp-name" id="specimen-name">Checkout API</h3>
+                    <p class="insp-url" id="specimen-url">https://api.example.com/health</p>
+                  </div>
+                  <div class="specimen-status insp-status--up" id="specimen-status">
+                    <span class="specimen-status-line">
+                      <span class="status-glyph" id="specimen-glyph" aria-hidden="true">
+                        <svg class="icon" focusable="false"><use href="#i-check"></use></svg>
+                      </span>
+                      <span class="specimen-status-text" id="specimen-status-text">UP</span>
+                      <span class="specimen-status-note" id="specimen-status-note">Latest check passed</span>
+                    </span>
+                  </div>
+                </div>
+
+                <dl class="insp-facts">
+                  <div class="fact"><dt>Uptime (sample)</dt><dd id="specimen-uptime">100.0%</dd></div>
+                  <div class="fact"><dt>Latest HTTP</dt><dd id="specimen-code">200</dd></div>
+                  <div class="fact"><dt>Latest latency</dt><dd id="specimen-latency">68 ms</dd></div>
+                  <div class="fact"><dt>Check interval</dt><dd>Every 10s</dd></div>
+                </dl>
+
+                <div class="insp-checks">
+                  <div class="spec-checks-head">
+                    <span>Recent checks</span>
+                    <span>Newest first</span>
+                  </div>
+                  <table class="spec-checks">
+                    <caption class="sr-only">Recent sample checks for the selected endpoint, newest first</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Offset</th>
+                        <th scope="col">Result</th>
+                        <th scope="col">HTTP</th>
+                        <th scope="col" class="num">Latency</th>
+                      </tr>
+                    </thead>
+                    <tbody id="specimen-checks"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <p class="sr-only" id="specimen-live" role="status" aria-live="polite"></p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         Verified readout band
+         ============================================================ -->
+    <section class="readout-band" aria-label="Verified facts from the repository">
+      <div class="container readout-grid">
+        <div class="readout-cell">
+          <p class="readout-label">Go test suite</p>
+          <p class="readout-figure">58</p>
+          <p class="readout-sub">tests pass on Go 1.27.5</p>
+        </div>
+        <div class="readout-cell">
+          <p class="readout-label">API checks</p>
+          <p class="readout-figure">40/40</p>
+          <p class="readout-sub">plus 27/27 browser checks, 375–1920 px</p>
+        </div>
+        <div class="readout-cell">
+          <p class="readout-label">Image scan</p>
+          <p class="readout-figure">0</p>
+          <p class="readout-sub">HIGH/CRITICAL findings with Trivy</p>
+        </div>
+        <div class="readout-cell">
+          <p class="readout-label">Grafana dashboard</p>
+          <p class="readout-figure">12</p>
+          <p class="readout-sub">panels provisioned from files</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         01 — Rhythm strips
+         ============================================================ -->
+    <section class="section rhythm" id="rhythm" aria-labelledby="rhythm-title">
+      <div class="container split split--feature">
+        <div class="section-intro">
+          <p class="section-index"><span class="section-no">01</span>The recording</p>
+          <h2 class="section-title" id="rhythm-title">Thirty beats. One clock.</h2>
+          <p class="section-lead">Most uptime pages tell you what is failing right now. Pulse also shows the shape of the last 15 minutes, so a single missed beat and a five-minute outage do not look the same.</p>
+
+          <ul class="rhythm-notes">
+            <li>
+              <span class="note-no">01</span>
+              <div>
+                <h3>Every strip shares the ruler</h3>
+                <p>Thirty half-minute buckets from -15m to now. Each endpoint is drawn against the same moment, so you can compare what broke together.</p>
+              </div>
+            </li>
+            <li>
+              <span class="note-no">02</span>
+              <div>
+                <h3>A missed beat is hatched, not hidden</h3>
+                <p>If any check in a 30-second bucket fails, the whole beat becomes a hatched gap in signal vermilion. Jade beats are steady, and quiet grey cells are still waiting for a check.</p>
+              </div>
+            </li>
+            <li>
+              <span class="note-no">03</span>
+              <div>
+                <h3>The inspector keeps the chronology</h3>
+                <p>Select a strip to see its URL, all-time uptime, interval, last code and latency, plus the newest 20 checks. Incidents float to the top of the stack.</p>
+              </div>
+            </li>
+          </ul>
+
+          <p class="section-link"><a class="text-link" href="reader.html?doc=04-monitoring-and-ssrf.md#the-15-minute-strip-one-shared-clock">How the 15-minute strip is computed</a></p>
+        </div>
+
+        <figure class="capture">
+          <div class="capture-bar">
+            <span class="capture-tag">Actual dashboard</span>
+            <span class="capture-meta">1440 × 1000 · local run with demo endpoints</span>
+          </div>
+          <a class="capture-frame" href="screenshots/dashboard-desktop.png" aria-label="Open the full-size Pulse dashboard screenshot">
+            <img src="screenshots/dashboard-desktop.png" width="1440" height="1000" decoding="async" alt="Pulse dashboard: three httpbin.org endpoints on one shared 15-minute rhythm strip. HTTPBin status 503 is hatched red and selected; its inspector lists recent DOWN checks. HTTPBin status 200 and delay 1s are jade and UP.">
+          </a>
+          <figcaption class="capture-caption">
+            <span>Captured from a local run. Demo checks are real httpbin.org URLs, history starts empty, and the 503 endpoint is intentionally DOWN.</span>
+            <a class="text-link text-link--small" href="screenshots/dashboard-desktop.png">Open full size</a>
+          </figcaption>
+          <div class="capture-mobile">
+            <img src="screenshots/dashboard-mobile.png" width="390" height="844" decoding="async" alt="Pulse dashboard on a 390 pixel phone screen: the readout band stacks in two columns, with rhythm strips and status filters below.">
+            <div>
+              <p class="capture-mobile-title">Mobile keeps the same ruler</p>
+              <p>The strip moves under the endpoint label and the inspector follows in one scroll; verified from 375 to 1920 px.</p>
+            </div>
+          </div>
+        </figure>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         02 — How a check works
+         ============================================================ -->
+    <section class="section mechanism" id="check" aria-labelledby="check-title">
+      <div class="container">
+        <div class="mechanism-head">
+          <div class="section-intro">
+            <p class="section-index"><span class="section-no">02</span>The engine</p>
+            <h2 class="section-title" id="check-title">One check, end to end.</h2>
+          </div>
+          <p class="section-lead mechanism-lead">A single Go binary owns the loop: schedule, validate, probe, record and report. No sidecar, no queue and no chart library. Here is what happens between a cron tick and a beat on the ruler.</p>
+        </div>
+
+        <div class="mechanism-body">
+          <ol class="signal-path">
+            <li class="signal-step">
+              <span class="step-no" aria-hidden="true">1</span>
+              <div class="step-copy">
+                <h3>Schedule</h3>
+                <p>Every monitor gets its own cron entry (<code>@every Ns</code>) and an immediate check on start, create or update. An overlap guard skips ticks while that monitor's previous check is still in flight.</p>
+              </div>
+              <span class="step-tag">@every Ns</span>
+            </li>
+            <li class="signal-step">
+              <span class="step-no" aria-hidden="true">2</span>
+              <div class="step-copy">
+                <h3>Validate</h3>
+                <p><code>http</code> and <code>https</code> only, no credentials, and every resolved IP must be public. Loopback, private, link-local, cloud metadata, CGNAT, multicast and reserved ranges are rejected, then re-checked at dial time and on every redirect. Environment proxies are ignored.</p>
+              </div>
+              <span class="step-tag">5 redirects max</span>
+            </li>
+            <li class="signal-step">
+              <span class="step-no" aria-hidden="true">3</span>
+              <div class="step-copy">
+                <h3>Probe</h3>
+                <p>One <code>GET</code> with a 5-second default timeout and a <code>Pulse-Uptime-Monitor/1.0</code> user agent. A final <code>200–399</code> is UP; any <code>4xx</code>/<code>5xx</code>, timeout, DNS, TLS or blocked destination is DOWN. Bodies are drained up to 1 MiB and never stored.</p>
+              </div>
+              <span class="step-tag">200–399 = UP</span>
+            </li>
+            <li class="signal-step">
+              <span class="step-no" aria-hidden="true">4</span>
+              <div class="step-copy">
+                <h3>Record</h3>
+                <p>Each result lands in SQLite in WAL mode through CGO: timestamp, status code, latency rounded to 0.1 ms, and sanitized error text. Deleting a monitor cascades its history; graceful shutdown drains in-flight checks first.</p>
+              </div>
+              <span class="step-tag">SQLite WAL</span>
+            </li>
+            <li class="signal-step">
+              <span class="step-no" aria-hidden="true">5</span>
+              <div class="step-copy">
+                <h3>Report</h3>
+                <p>The dashboard polls every 10 seconds. Seven application metrics with bounded labels feed Prometheus, and Grafana loads its 12-panel dashboard from provisioned files, with no manual clicking.</p>
+              </div>
+              <span class="step-tag">/metrics</span>
+            </li>
+          </ol>
+
+          <aside class="mechanism-aside" aria-label="Scope and error example">
+            <div class="scope-note">
+              <h3>Not checked, by design</h3>
+              <p>TLS certificate expiry, response body content, response-time thresholds, custom headers and non-HTTP protocols. Pulse records reachability, status code, latency and error text. It also has no login: keep it on loopback or put an authenticating proxy in front before exposing it.</p>
+            </div>
+
+            <figure class="api-sample">
+              <figcaption>
+                <span class="api-sample-tag">SSRF guard</span>
+                <span>Example error shape · <code>POST /api/monitors</code></span>
+              </figcaption>
+              <div class="api-target">
+                <span>Target</span>
+                <code>http://169.254.169.254/latest/meta-data/</code>
+              </div>
+              <pre><code>HTTP 422 · validation_error
+
+{
+  "error": {
+    "code": "validation_error",
+    "message": "monitor validation failed",
+    "fields": {
+      "url": "url host must be a public internet address"
+    }
+  }
+}</code></pre>
+              <p class="api-sample-foot">The same policy is enforced for literal IPs, DNS answers, dial-time resolution and redirect targets.</p>
+            </figure>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         03 — Runbook on ink
+         ============================================================ -->
+    <section class="section run" id="run-it" aria-labelledby="run-title">
+      <div class="container">
+        <div class="run-head">
+          <div class="section-intro">
+            <p class="section-index section-index--ink"><span class="section-no">03</span>The runbook</p>
+            <h2 class="section-title" id="run-title">Pick how far to go.</h2>
+          </div>
+          <p class="section-lead run-lead">Run the binary on your laptop, bring up the full local observability stack, or provision the AWS path with Terraform and Jenkins. The first two need no cloud account.</p>
+        </div>
+
+        <div class="runbook" data-tabs>
+          <div class="run-tabs" role="tablist" aria-label="Choose a run path">
+            <button type="button" class="run-tab" id="tab-local" role="tab" aria-selected="true" aria-controls="panel-local" tabindex="0">
+              <span class="run-tab-key" aria-hidden="true">A</span>
+              <span class="run-tab-text"><span class="run-tab-name">Local binary</span><span class="run-tab-meta">~10 min · no AWS</span></span>
+            </button>
+            <button type="button" class="run-tab" id="tab-docker" role="tab" aria-selected="false" aria-controls="panel-docker" tabindex="-1">
+              <span class="run-tab-key" aria-hidden="true">B</span>
+              <span class="run-tab-text"><span class="run-tab-name">Docker Compose</span><span class="run-tab-meta">~15 min · no AWS</span></span>
+            </button>
+            <button type="button" class="run-tab" id="tab-aws" role="tab" aria-selected="false" aria-controls="panel-aws" tabindex="-1">
+              <span class="run-tab-key" aria-hidden="true">C</span>
+              <span class="run-tab-text"><span class="run-tab-name">AWS + Jenkins</span><span class="run-tab-meta">~55 min · billable</span></span>
+            </button>
+          </div>
+
+          <div class="run-panels">
+            <article class="run-panel" id="panel-local" role="tabpanel" aria-labelledby="tab-local" tabindex="0">
+              <div class="run-panel-copy">
+                <h3>Run Pulse on your machine</h3>
+                <p>The Go binary embeds the dashboard, migrations and REST API. With <code>PULSE_SEED_DEMO=true</code> on a fresh database, it adds three real httpbin.org checks and starts probing immediately; history begins empty and fills as checks complete.</p>
+                <dl class="run-facts">
+                  <div><dt>Needs</dt><dd>Go 1.27.5+, GCC, <code>CGO_ENABLED=1</code></dd></div>
+                  <div><dt>Open</dt><dd><code>http://localhost:8080</code></dd></div>
+                  <div><dt>Data</dt><dd><code>./data/pulse.db</code>, created on first run</dd></div>
+                </dl>
+                <a class="text-link text-link--ink" href="reader.html?doc=01-local-development.md">Local development guide</a>
+              </div>
+              <div class="run-panel-code">
+                <div class="code-block">
+                  <div class="code-block-head">
+                    <span>Git Bash · macOS · Linux</span>
+                    <button type="button" class="copy-btn copy-btn--ink" data-copy-target="code-local" aria-label="Copy local run commands">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                      <span class="copy-label">Copy</span>
+                    </button>
+                  </div>
+<pre><code id="code-local">export CGO_ENABLED=1
+export PULSE_SEED_DEMO=true
+go run ./cmd/pulse</code></pre>
+                </div>
+                <p class="run-check"><span class="run-check-tag">Checkpoint</span><code>curl -s http://localhost:8080/healthz</code> returns <code>"status":"ok"</code>. Open <code>http://localhost:8080</code>; the demo endpoints move from PENDING to UP/DOWN within seconds. PowerShell commands and Make targets are in the guide.</p>
+              </div>
+            </article>
+
+            <article class="run-panel" id="panel-docker" role="tabpanel" aria-labelledby="tab-docker" tabindex="0" hidden>
+              <div class="run-panel-copy">
+                <h3>Bring up Pulse, Prometheus and Grafana</h3>
+                <p>Compose builds the multi-stage CGO image and starts the full local stack. Every port binds to <code>127.0.0.1</code>, and SQLite lives in the <code>pulse-data</code> named volume so it survives <code>docker compose restart pulse</code>.</p>
+                <dl class="run-facts">
+                  <div><dt>Needs</dt><dd>Docker Engine or Desktop with Compose v2</dd></div>
+                  <div><dt>Open</dt><dd>Pulse <code>:8080</code> · Prometheus <code>:9090</code> · Grafana <code>:3000</code></dd></div>
+                  <div><dt>Note</dt><dd>Grafana can take up to ~2 minutes on first start; its sign-in comes from <code>.env</code></dd></div>
+                </dl>
+                <a class="text-link text-link--ink" href="reader.html?doc=02-docker-compose.md">Docker and Compose guide</a>
+              </div>
+              <div class="run-panel-code">
+                <div class="code-block">
+                  <div class="code-block-head">
+                    <span>Project root</span>
+                    <button type="button" class="copy-btn copy-btn--ink" data-copy-target="code-docker" aria-label="Copy Docker Compose commands">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                      <span class="copy-label">Copy</span>
+                    </button>
+                  </div>
+<pre><code id="code-docker">cp .env.example .env   # set GRAFANA_ADMIN_PASSWORD
+docker compose up -d --build
+docker compose ps</code></pre>
+                </div>
+                <p class="run-check"><span class="run-check-tag">Checkpoint</span>All three services show <code>(healthy)</code>, the Prometheus target <code>pulse</code> is UP, and the provisioned 12-panel dashboard is waiting in the Pulse folder.</p>
+              </div>
+            </article>
+
+            <article class="run-panel" id="panel-aws" role="tabpanel" aria-labelledby="tab-aws" tabindex="0" hidden>
+              <div class="run-panel-copy">
+                <h3>Provision AWS and deploy through Jenkins</h3>
+                <p>Terraform defines a two-AZ VPC, ALB, ECR, ECS Fargate, EFS and CloudWatch alarms, plus a private Jenkins EC2 reachable only through SSM. The nine-stage Jenkinsfile builds, scans, pushes a commit-SHA image and waits for ECS to stabilize.</p>
+                <dl class="run-facts">
+                  <div><dt>Needs</dt><dd>AWS account, Terraform ≥ 1.9, AWS CLI v2, SSM plugin</dd></div>
+                  <div><dt>Cost</dt><dd>Roughly <strong>$90–110/month</strong> if left running in us-east-1</dd></div>
+                  <div><dt class="fact-warn">Status</dt><dd>Terraform and Jenkinsfile are verified offline, not applied to a live AWS account from this repo</dd></div>
+                </dl>
+                <div class="run-links">
+                  <a class="text-link text-link--ink" href="reader.html?doc=06-aws-terraform.md">AWS Terraform guide</a>
+                  <a class="text-link text-link--ink" href="reader.html?doc=09-terraform-in-docker.md">Terraform in Docker</a>
+                  <a class="text-link text-link--ink" href="reader.html?doc=07-jenkins-cicd.md">Jenkins CI/CD guide</a>
+                </div>
+              </div>
+              <div class="run-panel-code">
+                <div class="code-block">
+                  <div class="code-block-head">
+                    <span>Project root · with your AWS credentials</span>
+                    <button type="button" class="copy-btn copy-btn--ink" data-copy-target="code-aws" aria-label="Copy AWS Terraform commands">
+                      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+                      <span class="copy-label">Copy</span>
+                    </button>
+                  </div>
+<pre><code id="code-aws">cp terraform/terraform.tfvars.example terraform/terraform.tfvars
+cd terraform
+terraform init
+terraform plan -out=tfplan
+terraform apply tfplan</code></pre>
+                </div>
+                <p class="run-check run-check--warn"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg><span><span class="run-check-tag">Read first</span>Live AWS deployment is not applied here. When you finish, run <code>terraform destroy</code>; no local Terraform? The Docker runner wraps Terraform 1.10.5, AWS CLI v2 and jq: <code>./terraform/tf-docker.sh init|plan|apply|destroy</code>.</span></p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         04 — Verification record
+         ============================================================ -->
+    <section class="section verification" id="verification" aria-labelledby="verification-title">
+      <div class="container split split--verification">
+        <div class="section-intro">
+          <p class="section-index"><span class="section-no">04</span>Verification record</p>
+          <h2 class="section-title" id="verification-title">Proof, with the limits left in.</h2>
+          <p class="section-lead">Pulse is a learning and portfolio project, so its verification record is public: what ran on the machine, what was only validated offline, and what still needs your AWS account.</p>
+
+          <ul class="status-key" aria-label="Status labels used in the record">
+            <li><span class="record-status record-status--local"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-verified"></use></svg>Verified locally</span></li>
+            <li><span class="record-status record-status--offline"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-console"></use></svg>Verified offline</span></li>
+            <li><span class="record-status record-status--not-applied"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>Not applied</span></li>
+          </ul>
+
+          <p class="section-link"><a class="text-link" href="reader.html?doc=README.md#what-has-been-verified">Full verification table</a></p>
+        </div>
+
+        <ol class="record" aria-label="Verification log">
+          <li class="record-row">
+            <span class="record-status record-status--local"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-verified"></use></svg>Verified locally</span>
+            <div class="record-body"><h3>Build and tests</h3><p>Go build, unit tests, <code>go vet</code> and formatting are clean on Go 1.27.5 — 58 tests pass, including the monitoring engine and SSRF layers.</p></div>
+          </li>
+          <li class="record-row">
+            <span class="record-status record-status--local"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-verified"></use></svg>Verified locally</span>
+            <div class="record-body"><h3>API and dashboard</h3><p>40/40 API checks and 27/27 browser checks pass: add, edit, delete, SSRF errors, filters, polling and responsive layouts from 375 to 1920 px.</p></div>
+          </li>
+          <li class="record-row">
+            <span class="record-status record-status--local"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-verified"></use></svg>Verified locally</span>
+            <div class="record-body"><h3>Docker and Compose</h3><p><code>docker compose up --build</code> brings Pulse, Prometheus and Grafana to healthy. SQLite persists across a container restart, and Grafana serves its 12-panel dashboard.</p></div>
+          </li>
+          <li class="record-row">
+            <span class="record-status record-status--local"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-verified"></use></svg>Verified locally</span>
+            <div class="record-body"><h3>Image scan</h3><p>Trivy <code>aquasec/trivy:0.77.0</code> reports 0 HIGH/CRITICAL findings on the final non-root runtime image.</p></div>
+          </li>
+          <li class="record-row">
+            <span class="record-status record-status--offline"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-console"></use></svg>Verified offline</span>
+            <div class="record-body"><h3>Terraform and Docker runner</h3><p><code>terraform fmt -check -recursive</code>, <code>init -backend=false</code> and <code>validate</code> pass with AWS provider 5.100.0. The <code>pulse-terraform:1.10.5</code> image builds and passes the same checks in containers.</p></div>
+          </li>
+          <li class="record-row">
+            <span class="record-status record-status--offline"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-console"></use></svg>Verified offline</span>
+            <div class="record-body"><h3>Jenkinsfile</h3><p>Groovy 4.0.33 parses the pipeline, every shell block passes <code>bash -n</code>, and deploy logic is exercised with jq 1.7.1 and a mocked AWS CLI. It has <strong>not</strong> run on a live Jenkins.</p></div>
+          </li>
+          <li class="record-row record-row--flag">
+            <span class="record-status record-status--not-applied"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>Not applied</span>
+            <div class="record-body"><h3>Live AWS deployment</h3><p>No AWS credentials were used. Terraform is ready for your account; budget roughly $90–110/month if left running, then follow the cleanup guide and destroy everything.</p></div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         05 — Guide index
+         ============================================================ -->
+    <section class="section guides" id="guides" aria-labelledby="guides-title">
+      <div class="container split split--guides">
+        <div class="section-intro">
+          <p class="section-index"><span class="section-no">05</span>The guides</p>
+          <h2 class="section-title" id="guides-title">Every step says what should happen.</h2>
+          <p class="section-lead">Ten guides, each ending with a checkpoint and the next logical step. Read them in order or jump straight to the layer you need; the walkthrough also collects every AWS CLI command in one runbook.</p>
+          <p class="section-link"><a class="text-link" href="reader.html?doc=README.md">Documentation index</a></p>
+        </div>
+
+        <ol class="guide-list">
+          <li class="guide-item guide-item--start">
+            <a href="reader.html?doc=00-complete-walkthrough.md">
+              <span class="guide-no">00</span>
+              <span class="guide-body">
+                <span class="guide-title">Complete walkthrough <span class="guide-badge">Start here</span></span>
+                <span class="guide-desc">One linear path: local Go run → Docker Compose → observability → API tour → Terraform AWS → Jenkins → verification → cleanup, with a checkpoint after every step.</span>
+              </span>
+              <span class="guide-need">AWS for part C+</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=01-local-development.md">
+              <span class="guide-no">01</span>
+              <span class="guide-body">
+                <span class="guide-title">Local development</span>
+                <span class="guide-desc">Go 1.27.5 + CGO + GCC setup, running natively, env vars, SQLite, Make targets, tests and Windows notes.</span>
+              </span>
+              <span class="guide-need">No AWS</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=02-docker-compose.md">
+              <span class="guide-no">02</span>
+              <span class="guide-body">
+                <span class="guide-title">Docker and Docker Compose</span>
+                <span class="guide-desc">Multi-stage CGO image, Compose services, ports, healthchecks, persistence test, resets and troubleshooting.</span>
+              </span>
+              <span class="guide-need">No AWS</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=03-api-reference.md">
+              <span class="guide-no">03</span>
+              <span class="guide-body">
+                <span class="guide-title">API reference</span>
+                <span class="guide-desc">Every endpoint, request and response models, validation, error codes and a curl walkthrough.</span>
+              </span>
+              <span class="guide-need">No AWS</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=04-monitoring-and-ssrf.md">
+              <span class="guide-no">04</span>
+              <span class="guide-body">
+                <span class="guide-title">Monitoring engine and SSRF</span>
+                <span class="guide-desc">Scheduler, overlap guard, UP/DOWN rules, redirects, timeouts, SSRF layers, strip buckets and tests.</span>
+              </span>
+              <span class="guide-need">No AWS</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=05-prometheus-grafana.md">
+              <span class="guide-no">05</span>
+              <span class="guide-body">
+                <span class="guide-title">Prometheus and Grafana</span>
+                <span class="guide-desc">Metrics reference, PromQL cookbook, provisioning, dashboard panels, private scraping and troubleshooting.</span>
+              </span>
+              <span class="guide-need">No AWS</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=06-aws-terraform.md">
+              <span class="guide-no">06</span>
+              <span class="guide-body">
+                <span class="guide-title">AWS Terraform deployment</span>
+                <span class="guide-desc">VPC, NAT, ALB, ECR, ECS Fargate, EFS, CloudWatch, Jenkins EC2, outputs, bootstrap, remote state and destroy.</span>
+              </span>
+              <span class="guide-need">AWS for apply</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=07-jenkins-cicd.md">
+              <span class="guide-no">07</span>
+              <span class="guide-body">
+                <span class="guide-title">Jenkins CI/CD</span>
+                <span class="guide-desc">SSM access, Jenkins setup, pipeline job, parameters, nine stages, deploy verification, rollback and IAM.</span>
+              </span>
+              <span class="guide-need">AWS for deploy</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=08-operations-security-cleanup.md">
+              <span class="guide-no">08</span>
+              <span class="guide-body">
+                <span class="guide-title">Operations, security and cleanup</span>
+                <span class="guide-desc">Health checks, logs, backups, security model, cost, cleanup checklist, troubleshooting matrix and exercises.</span>
+              </span>
+              <span class="guide-need">AWS for destroy</span>
+            </a>
+          </li>
+          <li class="guide-item">
+            <a href="reader.html?doc=09-terraform-in-docker.md">
+              <span class="guide-no">09</span>
+              <span class="guide-body">
+                <span class="guide-title">Terraform in Docker</span>
+                <span class="guide-desc">Docker runner with Terraform 1.10.5, AWS CLI v2 and jq; bash and PowerShell wrappers, SSO in the container, Make targets.</span>
+              </span>
+              <span class="guide-need">AWS for plan/apply</span>
+            </a>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================
+         06 — Closing
+         ============================================================ -->
+    <section class="closing" id="start" aria-labelledby="closing-title">
+      <div class="container closing-grid">
+        <div>
+          <p class="section-index"><span class="section-no">06</span>Start recording</p>
+          <h2 class="section-title" id="closing-title">Give your endpoints a clock.</h2>
+          <p class="closing-copy">One command starts the dashboard, three real httpbin.org demo checks and your first 15-minute window.</p>
+        </div>
+        <div class="closing-panel">
+          <div class="command-block command-block--closing">
+            <code id="closing-command">CGO_ENABLED=1 PULSE_SEED_DEMO=true go run ./cmd/pulse</code>
+            <button type="button" class="copy-btn" data-copy-target="closing-command" aria-label="Copy local start command">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-copy"></use></svg>
+              <span class="copy-label">Copy</span>
+            </button>
+          </div>
+          <div class="closing-links">
+            <a class="btn btn-primary" href="#run-it">Choose a run path</a>
+            <a class="text-link" href="https://github.com/Aswanidev-vs/pulse">View source on GitHub <svg class="icon icon--end" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg></a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-grid">
+      <div class="footer-brand">
+        <a class="brand" href="#top" aria-label="Pulse, back to top">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+            <path class="mark-ink" d="M5 20h4v-8h4v10h4"/>
+            <path class="mark-accent" d="M22 13.5v6.5M26 16.5v3.5"/>
+          </svg>
+          <span class="brand-name">Pulse</span>
+        </a>
+        <p class="footer-tagline">HTTP uptime monitoring on one shared clock.</p>
+        <p class="footer-fine">A portfolio project built with Go, SQLite, vanilla HTML/CSS/JS, Docker Compose, Prometheus, Grafana, Terraform and Jenkins.</p>
+      </div>
+
+      <nav class="footer-col" aria-label="Run">
+        <h2 class="footer-heading">Run</h2>
+        <ul>
+          <li><a href="reader.html?doc=01-local-development.md">Local development</a></li>
+          <li><a href="reader.html?doc=02-docker-compose.md">Docker Compose</a></li>
+          <li><a href="reader.html?doc=09-terraform-in-docker.md">Terraform in Docker</a></li>
+          <li><a href="reader.html?doc=07-jenkins-cicd.md">Jenkins CI/CD</a></li>
+          <li><a href="reader.html?doc=08-operations-security-cleanup.md">Cleanup guide</a></li>
+        </ul>
+      </nav>
+
+      <nav class="footer-col" aria-label="Learn">
+        <h2 class="footer-heading">Understand</h2>
+        <ul>
+          <li><a href="reader.html?doc=04-monitoring-and-ssrf.md">Monitoring engine &amp; SSRF</a></li>
+          <li><a href="reader.html?doc=03-api-reference.md">API reference</a></li>
+          <li><a href="reader.html?doc=05-prometheus-grafana.md">Prometheus &amp; Grafana</a></li>
+          <li><a href="#verification">Verification record</a></li>
+          <li><a href="reader.html?doc=00-complete-walkthrough.md">Complete walkthrough</a></li>
+        </ul>
+      </nav>
+
+      <nav class="footer-col" aria-label="Source and docs">
+        <h2 class="footer-heading">Source</h2>
+        <ul>
+          <li><a href="https://github.com/Aswanidev-vs/pulse">GitHub repository <svg class="icon icon--tiny" aria-hidden="true" focusable="false"><use href="#i-external"></use></svg></a></li>
+          <li><a href="reader.html?doc=README.md">Documentation index</a></li>
+          <li><a href="reader.html?doc=README.md#what-has-been-verified">What has been verified</a></li>
+          <li><a href="screenshots/dashboard-desktop.png">Dashboard capture</a></li>
+          <li><a href="#top">Back to top</a></li>
+        </ul>
+      </nav>
+    </div>
+
+    <div class="container footer-base">
+      <p>Pulse · HTTP uptime monitoring</p>
+      <p>Static HTML, CSS and JS in <code>docs/</code>. No analytics or cookies on this page.</p>
+    </div>
+  </footer>
+</body>
+</html>

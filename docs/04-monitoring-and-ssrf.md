@@ -22,31 +22,16 @@ The check lifecycle from cron tick to dashboard bucket · exact UP/DOWN/timeout/
 ## End-to-end check lifecycle
 
 ```mermaid
-sequenceDiagram
-    participant UI as Dashboard, 10s poll
-    participant API as REST API
-    participant E as Engine, robfig/cron v3
-    participant C as Checker + SafeDialer
-    participant T as Target
-    participant DB as SQLite
-    participant P as Prometheus
-
-    Note over API,E: Create/Update call Schedule(); Start() loads persisted monitors
-    E->>E: add @every Ns entry + trigger immediate check
-    E->>E: overlap guard: is monitor already running?
-    E->>DB: load monitor (3s context)
-    E->>C: Check(ctx, URL) with per-check timeout
-    C->>C: Validator.Validate: parse + hostname + all DNS IPs
-    C->>C: SafeDialer: re-resolve, validate, dial pinned IP
-    C->>T: GET (UA Pulse-Uptime-Monitor/1.0, redirects <= 5, revalidated)
-    T-->>C: final status or transport error
-    C-->>E: CheckResult (Up, status, latency, error, CheckedAt)
-    E->>DB: RecordCheck with separate 3s context
-    E->>P: counters/histogram + refresh monitor gauges
-    UI->>API: GET /api/monitors + /api/stats
-    API->>DB: summaries + up to 120 recent checks each
-    API-->>UI: JSON + generated_at
-    UI->>UI: 30 buckets x 30s, newest on the right
+flowchart TD
+    A["Create, update or cron tick"] --> C{"Check already<br/>in flight?"}
+    C -- "yes" --> D["Skip this tick<br/>overlap guard"]
+    C -- "no" --> B["Validate a public http(s) URL<br/>SafeDialer re-resolves and pins a public IP"]
+    B --> F["GET · 5s default timeout<br/>max 5 redirects, each revalidated"]
+    F --> G{"Final result"}
+    G -- "200–399" --> H["UP · status code + latency"]
+    G -- "4xx/5xx · timeout<br/>DNS, TLS or blocked" --> I["DOWN · code or sanitized error"]
+    H --> J["Record in SQLite WAL → metrics and gauges<br/>Dashboard redraws 30 buckets and inspector"]
+    I --> J
 ```
 
 1. **Trigger.** `Engine.Start` loads all persisted monitors, schedules each and triggers an immediate check. Creating or updating a monitor calls `Engine.Schedule`, which replaces the monitor's cron entry (`@every <interval_seconds>s`, UTC, with panic recovery) and triggers an immediate check. Every cron tick calls the same `trigger(id)`.

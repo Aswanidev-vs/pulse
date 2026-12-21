@@ -9,7 +9,7 @@ locals {
 resource "aws_ecr_repository" "this" {
   name                 = local.name
   image_tag_mutability = "IMMUTABLE"
-  force_delete         = true # demo convenience: `terraform destroy` removes the repository even when it still holds images
+  force_delete         = true # Demo convenience: remove repository even when it contains images
 
   image_scanning_configuration {
     scan_on_push = true
@@ -32,12 +32,14 @@ resource "aws_ecr_lifecycle_policy" "this" {
       {
         rulePriority = 1
         description  = "Expire untagged images after ${var.untagged_image_expiry_days} days"
+
         selection = {
           tagStatus   = "untagged"
           countType   = "sinceImagePushed"
           countUnit   = "days"
           countNumber = var.untagged_image_expiry_days
         }
+
         action = {
           type = "expire"
         }
@@ -45,16 +47,17 @@ resource "aws_ecr_lifecycle_policy" "this" {
       {
         rulePriority = 2
         description  = "Keep at most ${var.max_image_count} images; Jenkins deploys immutable SHA tags so each release adds one"
+
         selection = {
           tagStatus   = "any"
           countType   = "imageCountMoreThan"
-          countUnit   = "images"
           countNumber = var.max_image_count
         }
+
         action = {
           type = "expire"
         }
-      },
+      }
     ]
   })
 }
