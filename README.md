@@ -686,6 +686,4 @@ rm -rf data/
 - Publish the Grafana dashboard as a shareable JSON model or add alert rules in Grafana.
 - Optional notification channels on state changes (email/Slack/webhook).
 
-## Credits
 
-Frontend direction and craft follow the `frontend-design` skill; its unslop audit references adapt work by Damir Sokolovsky (CC BY 4.0). See [`DIRECTION.md`](DIRECTION.md) for the locked brief.
