@@ -36,33 +36,6 @@ The interface follows [`DIRECTION.md`](DIRECTION.md): a chart-recorder **rhythm 
 - **Type and colour.** Spline Sans for voice and controls, Spline Sans Mono for figures, times, codes and URLs. Mineral paper (`#EDF1EC`), ink (`#14201B`), signal vermilion (`#BF3E2A`), jade for UP (`#0E7356`). No dark ops-room theme, no gradients, no chart library.
 - **Honest data.** Demo endpoints are real httpbin.org URLs and checks are genuinely measured. Check history starts empty and fills in as the engine runs; nothing is faked.
 
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph Local["Local — docker compose up --build"]
-        B[Browser] -->|:8080| P[Pulse<br/>Go + chi + embedded UI]
-        P --> DB[(SQLite<br/>WAL · named volume)]
-        E[Monitor engine<br/>robfig/cron] -->|HTTP(S) checks| T[Public endpoints]
-        E --> DB
-        PR[Prometheus] -->|GET /metrics| P
-        GR[Grafana] -->|PromQL| PR
-        B -.->|127.0.0.1:3000| GR
-        B -.->|127.0.0.1:9090| PR
-    end
-
-    subgraph AWS["AWS — Terraform + Jenkins"]
-        GH[Git commit] --> J[Jenkins on EC2<br/>private subnet · SSM only]
-        J -->|build · scan · push SHA tag| ECR[(Amazon ECR<br/>immutable tags)]
-        J -->|register task def · update service| ECS[ECS Fargate service<br/>private subnet · 1 task]
-        ECR --> ECS
-        ECS --> EFS[(Amazon EFS<br/>SQLite /data)]
-        ECS --> CW[CloudWatch Logs + Alarms]
-        IGW[Internet] --> ALB[Application Load Balancer :80] --> ECS
-        PRIVATE[Allowlisted Prometheus] -.->|/metrics only| ALB
-        ALB -.->|everyone else: 403| BLOCK[/metrics blocked/]
-    end
-```
 
 **Request path.** The Go binary serves the embedded dashboard, REST API, `/healthz` and `/metrics` from one process. A `robfig/cron/v3` scheduler runs one job per monitor; each check is guarded against overlap, validated against SSRF, recorded in SQLite in WAL mode, and reflected in Prometheus metrics.
 
