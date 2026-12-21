@@ -1,0 +1,42 @@
+# Version control and local tooling
+.git
+.gitignore
+.gitattributes
+.vscode
+.idea
+*.swp
+*.swo
+*~
+
+# Local environment files (never bake local config into the image)
+.env
+.env.*
+*.pem
+
+# Local runtime state, databases and build output (root-level)
+/data
+/bin
+*.db
+*.db-*
+*.db.*
+*.sqlite
+*.sqlite3
+*.log
+
+# Infrastructure, CI and documentation are not needed by `go build`
+/terraform
+/deploy
+/Dockerfile
+/.dockerignore
+/docker-compose.yml
+/Jenkinsfile
+/Makefile
+/README.md
+/DIRECTION.md
+/docs
+*.md
+
+# Temp files
+/tmp
+.tmp*
+*.tmp

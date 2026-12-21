@@ -1,0 +1,379 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <meta name="theme-color" content="#EDF1EC">
+  <title>Pulse — Uptime overview</title>
+  <meta name="description" content="Pulse HTTP uptime dashboard: shared-clock rhythm strips, live status, and the recent checks for the selected endpoint.">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Spline+Sans:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500&display=swap">
+  <link rel="stylesheet" href="/css/styles.css">
+  <script src="/js/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to dashboard</a>
+
+  <!-- One inline icon set: 16×16 viewBox, 1.6 stroke, round caps and joins, currentColor -->
+  <svg class="svg-sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3.2v9.6M3.2 8h9.6"/></symbol>
+      <symbol id="i-search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.1" cy="7.1" r="4.1"/><path d="M10.2 10.2l3 3"/></symbol>
+      <symbol id="i-close" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.2 4.2l7.6 7.6M11.8 4.2l-7.6 7.6"/></symbol>
+      <symbol id="i-check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.4l3.1 3.1L13 4.9"/></symbol>
+      <symbol id="i-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4.3 4.3l7.4 7.4M11.7 4.3l-7.4 7.4"/></symbol>
+      <symbol id="i-pending" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="8" r="5.4"/><path d="M8 5.1V8l2 1.3"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2.6l5.9 10.3H2.1L8 2.6z"/><path d="M8 6.4v2.8"/><path d="M8 11.3h.01"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14 8a6 6 0 1 1-6-6c1.68 0 3.28.67 4.5 1.83L14 5.3"/><path d="M14 2v3.3h-3.3"/></symbol>
+      <symbol id="i-edit" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 13l.7-3.2 6.6-6.6a1.25 1.25 0 0 1 1.8 0l.7.7a1.25 1.25 0 0 1 0 1.8l-6.6 6.6L3 13z"/><path d="M9.2 4.4l2.4 2.4"/></symbol>
+      <symbol id="i-trash" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M2.8 4.6h10.4M6.2 4.6V3.1h3.6v1.5M4.4 4.6l.6 8.2h6l.6-8.2M6.7 7.1v3.4M9.3 7.1v3.4"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+          <path class="mark-ink" pathLength="1" d="M5 20h4v-8h4v10h4"/>
+          <path class="mark-accent" pathLength="1" d="M22 13.5v6.5M26 16.5v3.5"/>
+        </svg>
+        <span class="brand-name">Pulse</span>
+      </div>
+      <div class="topbar-right">
+        <p class="live" id="live-status">
+          <span class="live-dot" aria-hidden="true"></span>
+          <span id="live-text">Live · polling every 10s</span>
+        </p>
+        <button type="button" class="btn btn-primary topbar-add" id="add-endpoint-top">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-plus"></use></svg>
+          Add endpoint
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page" tabindex="-1">
+    <div class="page-head">
+      <h1 class="page-title">Uptime overview</h1>
+      <p class="page-intro">Live HTTP checks, newest on the right. Select a strip to inspect.</p>
+    </div>
+
+    <div id="stale-banner" class="stale-banner" role="status" aria-live="polite" hidden>
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+      <p class="stale-text">Connection lost. Showing data from <span id="stale-time" class="mono">—</span>.</p>
+      <button type="button" class="btn btn-secondary" id="stale-retry">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg>
+        <span id="stale-retry-label">Retry</span>
+      </button>
+    </div>
+
+    <div id="dashboard" class="dashboard" aria-busy="true">
+
+      <!-- Loading state: skeleton mirrors readout band, strip panel, and inspector -->
+      <div id="state-loading" class="state-loading">
+        <p class="sr-only" role="status">Loading monitors and stats</p>
+        <div class="readout readout--skeleton" aria-hidden="true">
+          <div class="readout-cell"><span class="sk sk-label"></span><span class="sk sk-figure"></span><span class="sk sk-sub"></span></div>
+          <div class="readout-cell"><span class="sk sk-label"></span><span class="sk sk-figure"></span><span class="sk sk-sub"></span></div>
+          <div class="readout-cell"><span class="sk sk-label"></span><span class="sk sk-figure"></span><span class="sk sk-sub"></span></div>
+          <div class="readout-cell"><span class="sk sk-label"></span><span class="sk sk-figure"></span><span class="sk sk-sub"></span></div>
+        </div>
+        <div class="workspace">
+          <div class="panel strips-skeleton" aria-hidden="true">
+            <div class="sk-row">
+              <span class="sk sk-title"></span>
+              <span class="sk sk-seg"></span>
+            </div>
+            <div class="sk-row">
+              <span class="sk sk-search"></span>
+              <span class="sk sk-legend"></span>
+            </div>
+            <span class="sk sk-rulerbar"></span>
+            <div class="sk-line">
+              <div class="sk-label-block"><span class="sk sk-name"></span><span class="sk sk-url"></span></div>
+              <span class="sk sk-strip"></span>
+              <div class="sk-meta-block"><span class="sk sk-meta-a"></span><span class="sk sk-meta-b"></span></div>
+            </div>
+            <div class="sk-line">
+              <div class="sk-label-block"><span class="sk sk-name"></span><span class="sk sk-url"></span></div>
+              <span class="sk sk-strip"></span>
+              <div class="sk-meta-block"><span class="sk sk-meta-a"></span><span class="sk sk-meta-b"></span></div>
+            </div>
+            <div class="sk-line">
+              <div class="sk-label-block"><span class="sk sk-name"></span><span class="sk sk-url"></span></div>
+              <span class="sk sk-strip"></span>
+              <div class="sk-meta-block"><span class="sk sk-meta-a"></span><span class="sk sk-meta-b"></span></div>
+            </div>
+            <div class="sk-line">
+              <div class="sk-label-block"><span class="sk sk-name"></span><span class="sk sk-url"></span></div>
+              <span class="sk sk-strip"></span>
+              <div class="sk-meta-block"><span class="sk sk-meta-a"></span><span class="sk sk-meta-b"></span></div>
+            </div>
+          </div>
+          <div class="panel insp-skeleton" aria-hidden="true">
+            <span class="sk sk-insp-label"></span>
+            <span class="sk sk-insp-name"></span>
+            <span class="sk sk-insp-url"></span>
+            <span class="sk sk-insp-status"></span>
+            <div class="sk-facts">
+              <div class="sk-row"><span class="sk sk-fact-label"></span><span class="sk sk-fact-value"></span></div>
+              <div class="sk-row"><span class="sk sk-fact-label"></span><span class="sk sk-fact-value"></span></div>
+              <div class="sk-row"><span class="sk sk-fact-label"></span><span class="sk sk-fact-value"></span></div>
+              <div class="sk-row"><span class="sk sk-fact-label"></span><span class="sk sk-fact-value"></span></div>
+              <div class="sk-row"><span class="sk sk-fact-label"></span><span class="sk sk-fact-value"></span></div>
+            </div>
+            <span class="sk sk-insp-checks"></span>
+            <span class="sk sk-insp-row"></span>
+            <span class="sk sk-insp-row"></span>
+            <span class="sk sk-insp-row"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- First-load failure state -->
+      <div id="state-error" class="state-error" hidden>
+        <div class="failure-wrap">
+          <div class="panel failure-panel" role="alert">
+            <span class="failure-icon" aria-hidden="true">
+              <svg class="icon" focusable="false"><use href="#i-alert"></use></svg>
+            </span>
+            <h2 class="failure-title">Couldn't load monitors</h2>
+            <p class="failure-copy" id="fatal-message">Pulse could not load data from the server.</p>
+            <p class="failure-hint">Pulse keeps retrying every 10 seconds, or retry now.</p>
+            <button type="button" class="btn btn-primary" id="fatal-retry">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-refresh"></use></svg>
+              Retry
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Ready state -->
+      <div id="state-ready" class="state-ready" hidden>
+        <section id="readout-section" class="readout" aria-label="Uptime readouts"></section>
+
+        <div class="workspace">
+          <section id="strips-panel" class="panel strips-panel" aria-labelledby="strips-heading">
+            <header class="strips-head">
+              <div class="strips-title-row">
+                <h2 id="strips-heading" class="section-title">Rhythm strips</h2>
+                <div class="segmented" role="group" aria-label="Filter strips by status">
+                  <button type="button" class="seg-btn" data-filter="all" aria-pressed="true">All <span class="seg-count" id="count-all">0</span></button>
+                  <button type="button" class="seg-btn" data-filter="up" aria-pressed="false">Up <span class="seg-count" id="count-up">0</span></button>
+                  <button type="button" class="seg-btn" data-filter="down" aria-pressed="false">Down <span class="seg-count" id="count-down">0</span></button>
+                </div>
+              </div>
+              <div class="strips-tools">
+                <div class="search-field" role="search">
+                  <label class="sr-only" for="strip-search">Filter by name or URL</label>
+                  <svg class="icon search-icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+                  <input id="strip-search" class="search-input" type="search" placeholder="Filter by name or URL" autocomplete="off" spellcheck="false" enterkeyhint="search">
+                  <button type="button" id="search-clear" class="search-clear" aria-label="Clear search" hidden>
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+                  </button>
+                </div>
+                <ul class="legend" aria-label="Beat states">
+                  <li><span class="beat beat-up legend-beat" aria-hidden="true"></span>Up</li>
+                  <li><span class="beat beat-down legend-beat" aria-hidden="true"></span>Down</li>
+                  <li><span class="beat beat-empty legend-beat" aria-hidden="true"></span>No check yet</li>
+                </ul>
+              </div>
+              <p id="filter-status" class="sr-only" aria-live="polite"></p>
+            </header>
+
+            <div id="strip-list" class="strip-list">
+              <div id="strip-ruler" class="strip-ruler-row" aria-hidden="true">
+                <span class="ruler-spacer"></span>
+                <div class="ruler-track">
+                  <span class="ruler-tick ruler-tick--start">-15m</span>
+                  <span class="ruler-tick ruler-tick--t10">-10m</span>
+                  <span class="ruler-tick ruler-tick--t5">-5m</span>
+                  <span class="ruler-tick ruler-tick--now">now</span>
+                </div>
+                <span class="ruler-spacer"></span>
+              </div>
+              <div id="strip-rows" class="strip-rows"></div>
+              <div id="strip-state" class="strip-state" hidden></div>
+            </div>
+          </section>
+
+          <aside id="inspector" class="panel inspector" aria-label="Selected endpoint">
+            <div id="insp-empty" class="insp-empty" hidden>
+              <p class="insp-label" aria-hidden="true">Selected endpoint</p>
+              <p class="insp-empty-title">No endpoint selected</p>
+              <p class="insp-empty-copy">Add an endpoint to inspect its recent checks.</p>
+            </div>
+
+            <div id="insp-body" class="insp-body" hidden>
+              <p class="insp-label" aria-hidden="true">Selected endpoint</p>
+              <h2 id="insp-name" class="insp-name"></h2>
+              <p id="insp-url" class="insp-url"></p>
+
+              <div id="insp-status" class="insp-status insp-status--pending">
+                <div class="insp-status-line">
+                  <span id="insp-glyph" class="status-glyph" aria-hidden="true">
+                    <svg class="icon" focusable="false"><use href="#i-pending"></use></svg>
+                  </span>
+                  <span id="insp-status-text" class="insp-status-text">PENDING</span>
+                  <span id="insp-status-note" class="insp-status-note"></span>
+                </div>
+                <p id="insp-error" class="insp-error" hidden>
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+                  <span id="insp-error-text"></span>
+                </p>
+              </div>
+
+              <dl class="facts">
+                <div class="fact">
+                  <dt>Uptime</dt>
+                  <dd><span id="insp-uptime" class="fact-value">—</span><span id="insp-uptime-sub" class="fact-sub"></span></dd>
+                </div>
+                <div class="fact">
+                  <dt>Check interval</dt>
+                  <dd><span id="insp-interval" class="fact-value">—</span></dd>
+                </div>
+                <div class="fact">
+                  <dt>Last checked</dt>
+                  <dd><span id="insp-last-checked" class="fact-value">—</span></dd>
+                </div>
+                <div class="fact">
+                  <dt>Last HTTP code</dt>
+                  <dd><span id="insp-last-code" class="fact-value">—</span></dd>
+                </div>
+                <div class="fact">
+                  <dt>Last latency</dt>
+                  <dd><span id="insp-last-latency" class="fact-value">—</span></dd>
+                </div>
+              </dl>
+
+              <section class="checks" aria-labelledby="checks-heading">
+                <div class="checks-head">
+                  <h3 id="checks-heading" class="checks-title">Recent checks</h3>
+                  <span class="checks-order">Newest first</span>
+                </div>
+
+                <p id="checks-loading" class="checks-note" hidden>Loading recent checks…</p>
+
+                <div id="checks-error" class="checks-error" hidden>
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+                  <p id="checks-error-text" class="checks-error-text" role="alert"></p>
+                  <button type="button" id="checks-retry" class="btn-text">Retry</button>
+                </div>
+
+                <div id="checks-waiting" class="checks-waiting" hidden>
+                  <span class="checks-waiting-glyph" aria-hidden="true">
+                    <svg class="icon" focusable="false"><use href="#i-pending"></use></svg>
+                  </span>
+                  <div>
+                    <p class="checks-waiting-title">Waiting for the first check</p>
+                    <p class="checks-waiting-copy">Results appear here as soon as a check completes.</p>
+                  </div>
+                </div>
+
+                <div id="checks-table-wrap" class="checks-table-wrap" hidden>
+                  <table class="checks-table">
+                    <caption class="sr-only">Recent checks for the selected endpoint, newest first</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col" class="col-time">Time</th>
+                        <th scope="col" class="col-result">Result</th>
+                        <th scope="col" class="col-code">HTTP</th>
+                        <th scope="col" class="col-latency num">Latency</th>
+                      </tr>
+                    </thead>
+                    <tbody id="checks-body"></tbody>
+                  </table>
+                </div>
+              </section>
+
+              <div class="insp-actions">
+                <button type="button" id="edit-endpoint" class="btn btn-secondary">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-edit"></use></svg>
+                  Edit endpoint
+                </button>
+                <button type="button" id="delete-endpoint" class="btn btn-quiet-danger">
+                  <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-trash"></use></svg>
+                  Delete
+                </button>
+              </div>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <!-- Add / Edit endpoint -->
+  <dialog id="endpoint-dialog" class="dialog" aria-labelledby="endpoint-dialog-title">
+    <form id="endpoint-form" class="dialog-form" novalidate>
+      <div class="dialog-head">
+        <h2 id="endpoint-dialog-title" class="dialog-title">Add endpoint</h2>
+        <button type="button" class="icon-btn" id="endpoint-close" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <div id="endpoint-alert" class="form-alert" role="alert" tabindex="-1" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+        <span id="endpoint-alert-text"></span>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="endpoint-name">Name</label>
+        <input class="input" id="endpoint-name" name="name" type="text" required maxlength="80" autocomplete="off" spellcheck="false" aria-describedby="endpoint-name-error">
+        <p class="field-error" id="endpoint-name-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="endpoint-url">URL</label>
+        <input class="input input-mono" id="endpoint-url" name="url" type="url" required placeholder="https://example.com/health" autocomplete="off" spellcheck="false" inputmode="url" aria-describedby="endpoint-url-error">
+        <p class="field-error" id="endpoint-url-error" hidden></p>
+      </div>
+
+      <div class="field">
+        <label class="field-label" for="endpoint-interval">Check every</label>
+        <div class="input-suffix">
+          <input class="input input-mono" id="endpoint-interval" name="interval_seconds" type="number" min="5" max="86400" step="1" required inputmode="numeric" aria-describedby="endpoint-interval-help endpoint-interval-error">
+          <span class="input-suffix-text" aria-hidden="true">seconds</span>
+        </div>
+        <p class="field-help" id="endpoint-interval-help">Between 5 seconds and 24 hours</p>
+        <p class="field-error" id="endpoint-interval-error" hidden></p>
+      </div>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="endpoint-cancel">Cancel</button>
+        <button type="submit" class="btn btn-primary" id="endpoint-submit">Add endpoint</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Delete confirmation -->
+  <dialog id="delete-dialog" class="dialog dialog--confirm" aria-labelledby="delete-dialog-title" aria-describedby="delete-dialog-desc">
+    <div class="dialog-form">
+      <div class="dialog-head">
+        <h2 id="delete-dialog-title" class="dialog-title">Delete endpoint</h2>
+        <button type="button" class="icon-btn" id="delete-close" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+        </button>
+      </div>
+
+      <div id="delete-alert" class="form-alert" role="alert" tabindex="-1" hidden>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-alert"></use></svg>
+        <span id="delete-alert-text"></span>
+      </div>
+
+      <p id="delete-dialog-desc" class="dialog-copy">Deleting <strong id="delete-name"></strong> also deletes its check history. This cannot be undone.</p>
+
+      <div class="dialog-actions">
+        <button type="button" class="btn btn-secondary" id="delete-cancel">Cancel</button>
+        <button type="button" class="btn btn-danger" id="delete-confirm">Delete endpoint</button>
+      </div>
+    </div>
+  </dialog>
+</body>
+</html>

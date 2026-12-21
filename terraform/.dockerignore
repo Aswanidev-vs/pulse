@@ -1,0 +1,5 @@
+# The runner image has no COPY steps; it only downloads Terraform and AWS CLI binaries.
+# Ignore the rest of the build context so state, plans, tfvars, backend.tf and lock files
+# are never sent to the Docker daemon while building the image.
+*
+!Dockerfile

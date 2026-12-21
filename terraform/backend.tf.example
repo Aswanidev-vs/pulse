@@ -1,0 +1,22 @@
+# Optional remote state for team use. Local state works out of the box without this file.
+#
+# To enable S3 remote state:
+#   1. Create an S3 bucket with versioning and default encryption enabled.
+#   2. Copy this file:  cp backend.tf.example backend.tf
+#   3. Uncomment and fill in the block below, then run:  terraform init -migrate-state
+#
+# Locking:
+#   - Terraform >= 1.10: keep `use_lockfile = true` (S3-native lock files, no DynamoDB table).
+#   - Terraform 1.9.x:   remove `use_lockfile` and uncomment `dynamodb_table` after creating a
+#                        DynamoDB table whose partition key is `LockID` (type S).
+#
+# terraform {
+#   backend "s3" {
+#     bucket       = "replace-with-your-terraform-state-bucket"
+#     key          = "pulse/terraform.tfstate"
+#     region       = "us-east-1"
+#     encrypt      = true
+#     use_lockfile = true
+#     # dynamodb_table = "replace-with-your-terraform-lock-table"
+#   }
+# }

@@ -1,0 +1,92 @@
+name: pulse
+
+# Local observability stack for Pulse.
+# Everything binds to 127.0.0.1 only: Pulse has no auth and must not be exposed.
+# Copy .env.example to .env to override ports, log level or the local Grafana admin password.
+
+services:
+  pulse:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        VERSION: ${PULSE_VERSION:-dev}
+    image: pulse:local
+    ports:
+      - "127.0.0.1:${PULSE_PORT:-8080}:8080"
+    environment:
+      PULSE_ADDR: ":8080"
+      PULSE_DB_PATH: /data/pulse.db
+      PULSE_SEED_DEMO: "${PULSE_SEED_DEMO:-true}"
+      PULSE_LOG_LEVEL: "${PULSE_LOG_LEVEL:-info}"
+      PULSE_CHECK_TIMEOUT: 5s
+      PULSE_DEFAULT_INTERVAL: 30s
+      PULSE_MIN_INTERVAL: 5s
+      PULSE_MAX_INTERVAL: 24h
+      PULSE_SHUTDOWN_TIMEOUT: 15s
+    volumes:
+      - pulse-data:/data
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+      start_period: 10s
+    stop_grace_period: 20s
+
+  prometheus:
+    image: prom/prometheus:v3.17.0
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --web.enable-lifecycle
+    volumes:
+      - ./deploy/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus-data:/prometheus
+    ports:
+      - "127.0.0.1:${PROMETHEUS_PORT:-9090}:9090"
+    healthcheck:
+      # The image is BusyBox-based and ships wget, not curl.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:9090/-/healthy"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:13.3.3
+    environment:
+      GF_SECURITY_ADMIN_USER: "${GRAFANA_ADMIN_USER:-admin}"
+      GF_SECURITY_ADMIN_PASSWORD: "${GRAFANA_ADMIN_PASSWORD:-pulse-local-admin}"
+      GF_USERS_ALLOW_SIGN_UP: "false"
+      GF_AUTH_ANONYMOUS_ENABLED: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/pulse.json
+    volumes:
+      # Mount only our provisioning folders so the image's own plugins/ and alerting/
+      # provisioning directories stay intact (avoids "directory not found" log errors).
+      - ./deploy/grafana/provisioning/datasources:/etc/grafana/provisioning/datasources:ro
+      - ./deploy/grafana/provisioning/dashboards:/etc/grafana/provisioning/dashboards:ro
+      - ./deploy/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    ports:
+      - "127.0.0.1:${GRAFANA_PORT:-3000}:3000"
+    depends_on:
+      prometheus:
+        condition: service_healthy
+    healthcheck:
+      # /api/health is unauthenticated and returns 200; the Alpine image ships BusyBox wget.
+      # First start runs database migrations (can take 1-2 minutes on slow disks), so the
+      # start period and retry budget are deliberately generous.
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 8
+      start_period: 120s
+    restart: unless-stopped
+
+volumes:
+  pulse-data:
+  prometheus-data:
+  grafana-data:

@@ -1,0 +1,61 @@
+#!/bin/bash
+# Pulse Jenkins build host bootstrap for ${project_name}-${environment} (${aws_region}).
+# Amazon Linux 2023 in a private subnet; no inbound ports, reachable only through
+# SSM Session Manager. Rendered by Terraform templatefile().
+set -euxo pipefail
+
+# --- Base packages -----------------------------------------------------------
+# gcc / make / glibc-devel          : CGO toolchain for mattn/go-sqlite3
+# docker                            : image builds and Trivy image scans
+# git, jq, unzip, tar, gzip         : pipeline helpers and installers
+# java-21-amazon-corretto-headless  : Java 21 runtime for Jenkins
+dnf install -y docker git jq unzip tar gzip gcc make glibc-devel java-21-amazon-corretto-headless
+
+systemctl enable docker
+systemctl start docker
+
+# --- AWS CLI v2 ---------------------------------------------------------------
+# No static credentials are stored: the aws CLI uses the EC2 instance profile.
+curl -fsSL https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip -o /tmp/awscliv2.zip
+unzip -q /tmp/awscliv2.zip -d /tmp
+/tmp/aws/install
+rm -rf /tmp/aws /tmp/awscliv2.zip
+
+# --- Go ${go_version} ---------------------------------------------------------
+curl -fsSL https://dl.google.com/go/go${go_version}.linux-amd64.tar.gz -o /tmp/go.tar.gz
+printf '%s  %s\n' "${go_sha256}" /tmp/go.tar.gz | sha256sum -c -
+rm -rf /usr/local/go
+tar -C /usr/local -xzf /tmp/go.tar.gz
+rm -f /tmp/go.tar.gz
+
+# --- Jenkins (official stable RPM repository) ---------------------------------
+curl -fsSL -o /etc/yum.repos.d/jenkins.repo ${jenkins_rpm_repo_url}
+rpm --import ${jenkins_rpm_key_url}
+dnf install -y jenkins
+
+# --- Java + PATH for the Jenkins service --------------------------------------
+# Resolve Corretto's JAVA_HOME (e.g. /usr/lib/jvm/java-21-amazon-corretto.x86_64) and
+# expose Go to Jenkins pipeline shells. The Jenkinsfile also sets PATH explicitly.
+if command -v java >/dev/null 2>&1; then
+    JAVA_HOME_DIR="$(dirname "$(dirname "$(readlink -f "$(command -v java)")")")"
+else
+    JAVA_HOME_DIR="/usr/lib/jvm/java-21-amazon-corretto.x86_64"
+fi
+mkdir -p /etc/systemd/system/jenkins.service.d
+printf '[Service]\nEnvironment="PATH=/usr/local/go/bin:/usr/local/bin:/usr/bin:/bin"\nEnvironment="JAVA_HOME=%s"\n' "$JAVA_HOME_DIR" > /etc/systemd/system/jenkins.service.d/override.conf
+cat /etc/systemd/system/jenkins.service.d/override.conf
+
+# --- Service wiring -----------------------------------------------------------
+# Jenkins builds Docker images and runs Trivy through the host Docker daemon.
+usermod -aG docker jenkins
+systemctl daemon-reload
+systemctl enable docker jenkins amazon-ssm-agent
+systemctl restart docker
+systemctl restart jenkins
+systemctl restart amazon-ssm-agent
+
+# --- Smoke checks (logged to /var/log/cloud-init-output.log) ------------------
+docker --version
+go version
+java -version
+jenkins --version || true

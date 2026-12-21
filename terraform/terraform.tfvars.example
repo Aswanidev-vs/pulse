@@ -1,0 +1,38 @@
+# Copy to terraform.tfvars and edit. Do not commit terraform.tfvars.
+# The values below are safe starting points for a dev sandbox in us-east-1.
+
+aws_region   = "us-east-1"
+project_name = "pulse"
+environment  = "dev"
+
+# VPC CIDR for the /16 network; subnets are carved out with cidrsubnet().
+vpc_cidr = "10.0.0.0/16"
+
+# Jenkins build host (private subnet, reachable only through SSM Session Manager).
+instance_type       = "t3.medium"
+jenkins_volume_size = 30
+
+# ECS Fargate task sizing for Pulse. Must be a valid Fargate CPU/memory pair.
+ecs_cpu        = 256
+ecs_memory     = 512
+desired_count  = 1
+container_port = 8080
+
+# Bootstrap image tag. The ECR repository is IMMUTABLE, and Jenkins registers new task
+# definitions with commit-SHA tags (never `latest`). Right after the first `terraform apply`,
+# push a bootstrap image once as `<ecr_repository_url>:latest` (or set this to a SHA tag that
+# Jenkins has already pushed and run `terraform apply` again).
+image_tag = "latest"
+
+# Who may reach the ALB on port 80. Narrow this to office/VPN ranges for anything shared.
+app_allowed_cidr = ["0.0.0.0/0"]
+
+# Source IP CIDRs allowed to scrape /metrics through the ALB (maximum 5).
+# Empty list = nobody: every /metrics request from the internet receives 403 Forbidden.
+# Example: ["203.0.113.10/32"]
+prometheus_allowed_cidr = []
+
+# Optional CloudWatch alarm notifications. Leave empty to create the alarms with no actions.
+alarm_email = ""
+
+log_retention_days = 14

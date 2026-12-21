@@ -1,0 +1,28 @@
+# Local Terraform working files
+.terraform/
+.terraform.tfstate.lock.info
+*.tfstate
+*.tfstate.*
+crash.log
+crash.*.log
+
+# Local variable files (may hold internal CIDRs or alert emails) - keep the example
+*.tfvars
+*.tfvars.json
+!terraform.tfvars.example
+
+# Environment-specific backend and local overrides
+backend.tf
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# Saved plans and rendered task definitions
+*.tfplan
+tfplan
+plan.out
+taskdef.current.json
+taskdef.next.json
