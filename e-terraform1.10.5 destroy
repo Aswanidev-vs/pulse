@@ -1,0 +1,280 @@
+{
+    "service": {
+        "serviceArn": "arn:aws:ecs:us-east-1:508563138707:service/pulse-dev/pulse-dev",
+        "serviceName": "pulse-dev",
+        "clusterArn": "arn:aws:ecs:us-east-1:508563138707:cluster/pulse-dev",
+        "loadBalancers": [
+            {
+                "targetGroupArn": "arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34",
+                "containerName": "pulse",
+                "containerPort": 8080
+            }
+        ],
+        "serviceRegistries": [],
+        "status": "ACTIVE",
+        "desiredCount": 0,
+        "runningCount": 1,
+        "pendingCount": 0,
+        "launchType": "FARGATE",
+        "platformVersion": "1.4.0",
+        "platformFamily": "Linux",
+        "taskDefinition": "arn:aws:ecs:us-east-1:508563138707:task-definition/pulse-dev:2",
+        "deploymentConfiguration": {
+            "deploymentCircuitBreaker": {
+                "enable": true,
+                "rollback": true,
+                "resetOnHealthyTask": true,
+                "thresholdConfiguration": {
+                    "type": "BOUNDED_PERCENT",
+                    "value": 50
+                }
+            },
+            "maximumPercent": 100,
+            "minimumHealthyPercent": 0,
+            "strategy": "ROLLING",
+            "bakeTimeInMinutes": 0
+        },
+        "deployments": [
+            {
+                "id": "ecs-svc/3050813012693155820",
+                "status": "PRIMARY",
+                "taskDefinition": "arn:aws:ecs:us-east-1:508563138707:task-definition/pulse-dev:2",
+                "desiredCount": 1,
+                "pendingCount": 0,
+                "runningCount": 1,
+                "failedTasks": 0,
+                "createdAt": "2026-12-21T08:21:54.249000+00:00",
+                "updatedAt": "2026-12-21T08:33:33.424000+00:00",
+                "launchType": "FARGATE",
+                "platformVersion": "1.4.0",
+                "platformFamily": "Linux",
+                "networkConfiguration": {
+                    "awsvpcConfiguration": {
+                        "subnets": [
+                            "subnet-0c190790a263ecb8d",
+                            "subnet-0f1c65d3ed5867e72"
+                        ],
+                        "securityGroups": [
+                            "sg-0aba21d757883a303"
+                        ],
+                        "assignPublicIp": "DISABLED"
+                    }
+                },
+                "rolloutState": "COMPLETED",
+                "rolloutStateReason": "ECS deployment ecs-svc/3050813012693155820 completed."
+            }
+        ],
+        "roleArn": "arn:aws:iam::508563138707:role/aws-service-role/ecs.amazonaws.com/AWSServiceRoleForECS",
+        "events": [
+            {
+                "id": "e5c71600-3c53-49ee-a5d9-b9ba334c88d2",
+                "createdAt": "2026-12-21T08:32:04.568000+00:00",
+                "message": "(service pulse-dev) has reached a steady state."
+            },
+            {
+                "id": "2653ad2c-d58c-43ab-a9c0-3178d483c8a5",
+                "createdAt": "2026-12-21T08:31:45.480000+00:00",
+                "message": "(service pulse-dev) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "62e3b489-b98d-48f3-ab19-15512c55023d",
+                "createdAt": "2026-12-21T08:31:09.216000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task b7caeb997e39481a9fca60c389aec3ed)."
+            },
+            {
+                "id": "f54fc733-91bd-443c-b590-6053a6fe629f",
+                "createdAt": "2026-12-21T08:30:02.854000+00:00",
+                "message": "(service pulse-dev) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "7d040c0e-d5ba-43ef-a9a6-71a547540131",
+                "createdAt": "2026-12-21T08:30:02.785000+00:00",
+                "message": "(service pulse-dev, taskSet ecs-svc/3050813012693155820) has begun draining connections on 1 tasks."
+            },
+            {
+                "id": "a29f75cf-3637-4f59-b0d9-82bab73fe533",
+                "createdAt": "2026-12-21T08:30:02.780000+00:00",
+                "message": "(service pulse-dev) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "eb436d08-acf5-4cde-abcc-d118947458a2",
+                "createdAt": "2026-12-21T08:29:53.286000+00:00",
+                "message": "(service pulse-dev) has stopped 1 running tasks: (task 05cad7a0f79a458eaf867b76347af9c0)."
+            },
+            {
+                "id": "4c65f95a-c3a8-4ab6-82e3-84461c0246e1",
+                "createdAt": "2026-12-21T08:29:53.253000+00:00",
+                "message": "(service pulse-dev) (task 05cad7a0f79a458eaf867b76347af9c0) (port 8080) is unhealthy in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34) due to (reason Health checks failed with these codes: [503])."
+            },
+            {
+                "id": "f8f752e8-78aa-46c3-983f-60f3c89ca006",
+                "createdAt": "2026-12-21T08:25:20.546000+00:00",
+                "message": "(service pulse-dev) has reached a steady state."
+            },
+            {
+                "id": "eabb2f45-820d-4e57-a072-a9e4abbd2f43",
+                "createdAt": "2026-12-21T08:25:20.545000+00:00",
+                "message": "(service pulse-dev) (deployment ecs-svc/3050813012693155820) deployment completed."
+            },
+            {
+                "id": "3c99bae3-dab8-4543-8da9-188f153e59dc",
+                "createdAt": "2026-12-21T08:24:18.984000+00:00",
+                "message": "(service pulse-dev) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "2feed154-3900-419f-9741-119e7f9ceabd",
+                "createdAt": "2026-12-21T08:23:39.377000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task 05cad7a0f79a458eaf867b76347af9c0)."
+            },
+            {
+                "id": "07e97b0e-a4a5-4528-8e44-47ea9469f2b3",
+                "createdAt": "2026-12-21T08:22:17.377000+00:00",
+                "message": "(service pulse-dev, taskSet ecs-svc/4706200862384409269) has begun draining connections on 1 tasks."
+            },
+            {
+                "id": "53499f84-d043-44bf-9b22-92834aa51c11",
+                "createdAt": "2026-12-21T08:22:17.372000+00:00",
+                "message": "(service pulse-dev) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "9195f48e-18f4-4dbc-bc02-3843bb6a31f7",
+                "createdAt": "2026-12-21T08:22:07.652000+00:00",
+                "message": "(service pulse-dev) has stopped 1 running tasks: (task 1ee3c34eaf2540679b90813fc0c889c0)."
+            },
+            {
+                "id": "0081eb67-a4ec-4c99-9137-59654dccc16e",
+                "createdAt": "2026-12-21T08:19:54.606000+00:00",
+                "message": "(service pulse-dev) has reached a steady state."
+            },
+            {
+                "id": "dbcf0d1c-3828-4c5c-a796-c20986986db6",
+                "createdAt": "2026-12-21T08:19:54.605000+00:00",
+                "message": "(service pulse-dev) (deployment ecs-svc/4706200862384409269) deployment completed."
+            },
+            {
+                "id": "698f76cd-f7d1-415f-978d-fbf0de50eeff",
+                "createdAt": "2026-12-21T08:18:45.050000+00:00",
+                "message": "(service pulse-dev) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "6919cd88-85cf-4ec5-ac6b-32b9c7f99505",
+                "createdAt": "2026-12-21T08:18:14.043000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task 1ee3c34eaf2540679b90813fc0c889c0)."
+            },
+            {
+                "id": "398286ea-bf16-4851-b994-2944016ab5ce",
+                "createdAt": "2026-12-21T08:17:02.199000+00:00",
+                "message": "(service pulse-dev, taskSet ecs-svc/4349586468880489577) has begun draining connections on 1 tasks."
+            },
+            {
+                "id": "a48fc321-555c-4d76-8019-dccf77ead208",
+                "createdAt": "2026-12-21T08:17:02.194000+00:00",
+                "message": "(service pulse-dev) deregistered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "9e20f5fe-2e4e-4adc-b4cb-89c1f782f64a",
+                "createdAt": "2026-12-21T08:16:52.244000+00:00",
+                "message": "(service pulse-dev) has stopped 1 running tasks: (task 6903f92987be4fd0adb45295c6090c15)."
+            },
+            {
+                "id": "1ce6a6f6-ed55-4521-ac56-cca090b6007c",
+                "createdAt": "2026-12-21T07:24:43.929000+00:00",
+                "message": "(service pulse-dev) has reached a steady state."
+            },
+            {
+                "id": "b23b1fce-a4b5-4b2b-bf05-5a08c9a9b463",
+                "createdAt": "2026-12-21T07:24:43.928000+00:00",
+                "message": "(service pulse-dev) (deployment ecs-svc/4349586468880489577) deployment completed."
+            },
+            {
+                "id": "5e8250cf-a3e6-405d-a911-147ae753aec0",
+                "createdAt": "2026-12-21T07:24:34.651000+00:00",
+                "message": "(service pulse-dev) registered 1 targets in (target-group arn:aws:elasticloadbalancing:us-east-1:508563138707:targetgroup/pulse-dev-tg/70fb0914f59e4e34)"
+            },
+            {
+                "id": "47614301-c311-4d23-a522-28ebdb7c577f",
+                "createdAt": "2026-12-21T07:23:55.355000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task 6903f92987be4fd0adb45295c6090c15)."
+            },
+            {
+                "id": "6c16d0ca-63ef-47aa-beda-8348ef11e51b",
+                "createdAt": "2026-12-21T06:53:28.940000+00:00",
+                "message": "(service pulse-dev) (deployment ecs-svc/6693226631639287976) deployment failed: tasks failed to start."
+            },
+            {
+                "id": "a83c9cbf-e2fa-4749-802e-d1ddf1ee7382",
+                "createdAt": "2026-12-21T06:52:53.168000+00:00",
+                "message": "(service pulse-dev) was unable to place a task. Reason: CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: not found."
+            },
+            {
+                "id": "042c7290-bcc1-4420-b2c4-f65e8c3e93f2",
+                "createdAt": "2026-12-21T06:51:18.225000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task e51e138da9a54569871fbd65d042331b)."
+            },
+            {
+                "id": "52366cad-f426-465f-abef-8056c15ba043",
+                "createdAt": "2026-12-21T06:50:47.515000+00:00",
+                "message": "(service pulse-dev) was unable to place a task. Reason: CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: not found."
+            },
+            {
+                "id": "71178ff9-c4ec-4800-906e-9d15c80e68ff",
+                "createdAt": "2026-12-21T06:49:12.803000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task 42315bdec5df4053acc1642180bce064)."
+            },
+            {
+                "id": "06b27608-766d-4815-ae00-0d10412351db",
+                "createdAt": "2026-12-21T06:48:32.672000+00:00",
+                "message": "(service pulse-dev) was unable to place a task. Reason: CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: not found."
+            },
+            {
+                "id": "cf6e437b-8736-4c03-a1f9-6a404e43a5f5",
+                "createdAt": "2026-12-21T06:47:00.568000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task d4c58fd782ec401f9dfa09c606f1bace)."
+            },
+            {
+                "id": "a35d26f4-5ee5-4b43-a3aa-f6ccae1f90be",
+                "createdAt": "2026-12-21T06:46:20.435000+00:00",
+                "message": "(service pulse-dev) was unable to place a task. Reason: CannotPullContainerError: pull image manifest has been retried 7 time(s): failed to resolve ref 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: 508563138707.dkr.ecr.us-east-1.amazonaws.com/pulse-dev:latest: not found."
+            },
+            {
+                "id": "e638515a-8b8d-485f-bfc2-40f88b21cae7",
+                "createdAt": "2026-12-21T06:43:59.510000+00:00",
+                "message": "(service pulse-dev) has started 1 tasks: (task b5701a5c2ea44b5ba82c809126d3ce15)."
+            }
+        ],
+        "createdAt": "2026-12-21T06:43:48.227000+00:00",
+        "currentServiceRevisions": [
+            {
+                "arn": "arn:aws:ecs:us-east-1:508563138707:service-revision/pulse-dev/pulse-dev/3050813012693155820",
+                "requestedTaskCount": 1,
+                "runningTaskCount": 1,
+                "pendingTaskCount": 0
+            }
+        ],
+        "placementConstraints": [],
+        "placementStrategy": [],
+        "networkConfiguration": {
+            "awsvpcConfiguration": {
+                "subnets": [
+                    "subnet-0c190790a263ecb8d",
+                    "subnet-0f1c65d3ed5867e72"
+                ],
+                "securityGroups": [
+                    "sg-0aba21d757883a303"
+                ],
+                "assignPublicIp": "DISABLED"
+            }
+        },
+        "healthCheckGracePeriodSeconds": 30,
+        "schedulingStrategy": "REPLICA",
+        "deploymentController": {
+            "type": "ECS"
+        },
+        "createdBy": "arn:aws:iam::508563138707:root",
+        "enableECSManagedTags": false,
+        "propagateTags": "NONE",
+        "enableExecuteCommand": false,
+        "availabilityZoneRebalancing": "DISABLED",
+        "resourceManagementType": "CUSTOMER"
+    }
+}
